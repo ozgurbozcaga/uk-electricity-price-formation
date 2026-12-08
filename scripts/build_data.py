@@ -37,5 +37,7 @@ uka=[61.42,60.78,62.65,63.44,63.44,63.44,63.44]
 out=dict(start='2026-12-01T00:00Z',gap=D['gap'],gen=gen,links=L,mid=D['mid'],ssp=D['ssp'],itsdo=itsdo,indo=indo,
   emb_wind=D2['emb_wind'],emb_solar=D2['emb_solar'],emb_fc_from=D2['emb_forecast_from_hour'],
   nb={k:v for k,v in NB['gbp_per_mwh'].items()},bm=D2['bm'],avail=avail,gas=gas,uka=uka,fx=NB['fx_eur_gbp'],ratio_supply_itsdo=round(mr,4))
+out['imrp']=json.load(open('data/raw/lccc_imrp_dayahead_hourly.json'))['imrp']
+out['dm']=json.load(open('data/raw/elexon_lolpdrm_derated_margin_hourly.json'))['dm']
 json.dump(out,open('data/processed/hourly_2026-12-01_07.json','w'),separators=(',',':'))
 print('ok',round(mr,4),[gen['ccgt'][h] for h in D['gap']],[itsdo[h] for h in D['gap']])

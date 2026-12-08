@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .row input[type=range]{flex:1;min-width:120px;accent-color:var(--obs);height:36px}
 .hourlbl{font:700 20px "Barlow Semi Condensed",sans-serif;white-space:nowrap;min-width:6.5em;text-align:right}
 .seglbl{font-size:13px;color:var(--mute);margin-right:4px}
+.grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-right:8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
 .kpi .l{color:var(--mute);font-size:13px}
@@ -64,7 +65,7 @@ th{color:var(--mute);font-weight:600}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td input,.inl input{width:5.4em;font:16px "Source Sans 3",sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:3px 6px;text-align:right}
 .tag{display:inline-block;font-size:12px;border-radius:3px;padding:0 5px;margin-left:4px;white-space:nowrap;color:#0d131c}
-.t-src{background:#8fd18a}.t-est{background:#e9cf5a}.t-obs{background:#8cc8ff}
+.t-src{background:#8fd18a}.t-est{background:#e9cf5a}.t-obs{background:#8cc8ff}.t-fit{background:#f0a6c0}
 .scroll{overflow-x:auto}
 .method p,.method li{color:#c9d2de;font-size:14px}
 .method ul{padding-left:18px;margin:6px 0}
@@ -81,7 +82,7 @@ a{color:#8cc8ff}
 <header>
  <div>
   <h1 id="title">GB merit order, hour by hour</h1>
-  <p class="sub">Great Britain, 1 to 7 December 2026, hourly (GMT). Supply curve built from metered output, published availability, fuel and carbon prices, neighbouring day-ahead prices and balancing offers. Observed price is the APX Market Index.</p>
+  <p class="sub">Great Britain, 1 to 7 December 2026, hourly (GMT). Supply curve built from metered output, published availability, fuel and carbon prices, neighbouring day-ahead prices and balancing offers. Compared with the GB day-ahead auction price or the APX spot index.</p>
  </div>
  <div class="ctl" aria-label="Controls">
   <div class="days" id="days"></div>
@@ -93,10 +94,12 @@ a{color:#8cc8ff}
    <span class="hourlbl" id="hlbl"></span>
   </div>
   <div class="row">
-   <span class="seglbl">Supply priced at</span>
-   <div class="seg" id="vseg"><button data-v="cost" aria-pressed="true">Fuel + carbon cost</button><button data-v="bm" aria-pressed="false">Balancing offers</button></div>
-   <span class="seglbl">Scope</span>
-   <div class="seg" id="sseg"><button data-s="0" aria-pressed="true">Transmission</button><button data-s="1" aria-pressed="false">Whole system</button></div>
+   <span class="grp"><span class="seglbl">Compare with</span><span class="seg" id="tseg"><button data-t="da" aria-pressed="true">Day-ahead auction</button><button data-t="mid" aria-pressed="false">APX spot index</button></span></span>
+   <span class="grp"><span class="seglbl">Model</span><span class="seg" id="mseg"><button data-m="v3" aria-pressed="true">v3 calibrated</button><button data-m="v2" aria-pressed="false">v2</button></span></span>
+  </div>
+  <div class="row">
+   <span class="grp"><span class="seglbl">Supply priced at</span><span class="seg" id="vseg"><button data-v="cost" aria-pressed="true">Fuel + carbon cost</button><button data-v="bm" aria-pressed="false">Balancing offers</button></span></span>
+   <span class="grp"><span class="seglbl">Scope</span><span class="seg" id="sseg"><button data-s="0" aria-pressed="true">Transmission</button><button data-s="1" aria-pressed="false">Whole system</button></span></span>
   </div>
  </div>
 </header>
@@ -120,7 +123,7 @@ a{color:#8cc8ff}
 
 <section class="panel" style="margin-bottom:12px">
  <h2>The week: generation mix and prices</h2>
- <p class="note">Click or drag on either chart to pick an hour. Lower chart: observed price, system sell price, and the modelled price under the current settings.</p>
+ <p class="note">Click or drag on either chart to pick an hour. Lower chart: the observed price you compare with, the other observed price for reference, and the modelled price under the current settings.</p>
  <div class="fig wk" id="week"><svg id="ws" role="img" aria-label="Week timeline of generation by fuel and prices"></svg></div>
  <div class="legend" id="leg2"></div>
 </section>
@@ -128,13 +131,13 @@ a{color:#8cc8ff}
 <section class="cols">
  <div class="panel">
   <h2>Interconnectors this hour</h2>
-  <p class="note">Positive flow is into GB. Neighbouring day-ahead prices converted at the ECB daily rate. Imports enter the supply curve at the neighbour's price; exports enter the demand curve as bids at it.</p>
-  <div class="scroll"><table id="ltab"><thead><tr><th>Link</th><th class="n">Flow, MW</th><th class="n">Neighbour £/MWh</th><th class="n">vs GB index</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Positive flow is into GB. Neighbouring day-ahead prices converted at the ECB daily rate. <span id="lnote"></span></p>
+  <div class="scroll"><table id="ltab"><thead><tr><th>Link</th><th class="n">Actual flow, MW</th><th class="n">Model flow, MW</th><th class="n">Neighbour £/MWh</th><th class="n">vs GB price</th></tr></thead><tbody></tbody></table></div>
  </div>
  <div class="panel">
   <h2>How well each version explains the week</h2>
-  <p class="note">Modelled price against the observed APX index, all 168 hours, with your current assumptions.</p>
-  <div class="scroll"><table id="ftab"><thead><tr><th>Version</th><th class="n">Mean £</th><th class="n">Mean abs. error £</th><th class="n">Correlation</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Mean absolute error in £/MWh and correlation against each observed price. Day-ahead covers 1 to 6 December (7 December not yet published); the spot index covers all 168 hours. Lower error is better.</p>
+  <div class="scroll"><table id="ftab"><thead><tr><th>Version</th><th class="n">Error vs day-ahead</th><th class="n">r</th><th class="n">Error vs spot</th><th class="n">r</th></tr></thead><tbody></tbody></table></div>
   <p class="note" style="margin-top:10px" id="mgnote"></p>
   <div class="bars" id="mgbars"></div>
  </div>
@@ -143,41 +146,46 @@ a{color:#8cc8ff}
 <section class="cols">
  <div class="panel">
   <h2>Assumptions</h2>
-  <p class="note">Edit a value and every chart recomputes. <span class="tag t-src">sourced</span> from a published figure, <span class="tag t-obs">observed</span> from market data, <span class="tag t-est">estimate</span> where no public figure exists.</p>
+  <p class="note">Edit a value and every chart recomputes. <span class="tag t-src">sourced</span> from a published figure, <span class="tag t-obs">observed</span> from market data, <span class="tag t-est">estimate</span> where no public figure exists, <span class="tag t-fit">fitted</span> to the observed prices.</p>
   <div class="scroll"><table id="dtab"><thead><tr><th>Day</th><th class="n">NBP gas, p/therm</th><th class="n">UKA, £/t</th><th class="n">CCGT avail., GW</th></tr></thead><tbody></tbody></table></div>
   <div class="row inl" style="margin:8px 0 10px"><label for="a_gasAdj">Shift gas by</label><input id="a_gasAdj" type="number" step="1" value="0"><span class="note" style="margin:0">p/therm</span><label for="a_ukaAdj">Shift UKA by</label><input id="a_ukaAdj" type="number" step="1" value="0"><span class="note" style="margin:0">£/t</span></div>
   <div class="scroll"><table id="atab"><thead><tr><th>Item</th><th class="n">Value</th><th>Basis</th></tr></thead><tbody></tbody></table></div>
+  <div class="row" style="margin-top:10px"><span class="seglbl">Interconnectors</span><div class="seg" id="cseg"><button data-c="1" aria-pressed="true">Trade up to capacity at neighbour prices</button><button data-c="0" aria-pressed="false">Fixed at actual flows</button></div></div>
   <div class="row" style="margin-top:10px"><span class="seglbl">Price storage and pumped hydro at</span><div class="seg" id="stseg"><button data-st="bm" aria-pressed="true">Their balancing offers</button><button data-st="fixed" aria-pressed="false">Fixed values below</button></div></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="reset">Reset assumptions</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="reset">Reset to calibrated values</button></div>
  </div>
  <div class="panel method">
   <h2>Method, review and limits</h2>
   <h3>How the curves are built</h3>
   <ul>
-   <li><b>Supply, cost view.</b> Wind, hydro, nuclear and Irish links enter at metered output. Biomass, CCGT, OCGT, pumped storage and batteries enter at Elexon's published availability for the day (FOU2T14D, D-2), or metered output if higher. Each continental link's imports enter at that neighbour's day-ahead price.</li>
+   <li><b>Supply, cost view.</b> Wind, hydro, nuclear and Irish links enter at metered output. Biomass, CCGT, OCGT, pumped storage and batteries enter at Elexon's published availability for the day (FOU2T14D, D-2), or metered output if higher.</li>
+   <li><b>Interconnectors (v3).</b> Each continental link is a two-way trader: it offers imports at the neighbour's day-ahead price plus a trading spread and bids for exports at that price less the spread, up to a share of its rated capacity. GB therefore clears at a continental price whenever a link has room, and on its own stack only when links are full. The first version fixed links at their actual flows.</li>
+   <li><b>Scarcity (v3).</b> Gas, storage and oil offers carry a mark-up that grows as Elexon's de-rated margin shrinks: mark-up = A × exp(−margin / B). This stands in for start-up costs, minimum running constraints and the option value of the last flexible megawatts.</li>
    <li><b>Gas plant.</b> Cost = (gas + carbon) / efficiency + variable O&amp;M. Gas is quoted on gross calorific value, so efficiencies are on the same HHV basis: DESNZ puts a new H-class CCGT at 60.2% LHV, about 54.3% HHV. The fleet ramps down to 44% HHV for older units at part load. Carbon = UK ETS + £18 Carbon Price Support at 0.184 tCO2/MWh of gas.</li>
    <li><b>Storage.</b> Batteries and pumped hydro have no fuel cost; their opportunity cost is set by expected later prices. By default they enter at the median first offer they submitted to the Balancing Mechanism that hour.</li>
-   <li><b>Demand.</b> Domestic demand plus pumping is price-inelastic. Exports to the continent are price-responsive bids at the neighbour's price, so the demand curve steps down to the right. The clearing price is where the two curves cross.</li>
+   <li><b>Demand.</b> Domestic demand plus pumping and Irish exports is price-inelastic. Export bids to the continent step the demand curve down to the right. The clearing price is where the two curves cross; when it falls on a demand step, an export bid sets the price.</li>
    <li><b>Balancing-offer view.</b> Prices biomass, CCGT, OCGT and storage at their actual submitted BM offers (capacity-weighted quantiles across units, top quartile of CCGT extrapolated). BM offers carry a premium for short-notice delivery, so this view sits above the day-ahead market. It is the closest public stand-in for a bid stack.</li>
    <li><b>Whole-system scope.</b> Adds NESO estimates of embedded wind and solar to both sides. Because they are zero-cost and inelastic, the price is unchanged; only the curves shift right.</li>
   </ul>
-  <h3>What changed after review of the first version</h3>
+  <h3>What v3 changed, and what it bought</h3>
   <ul>
-   <li>Efficiency basis corrected. The first version applied a 58% efficiency to a gross-CV gas price, which understated gas cost by about 7%.</li>
-   <li>Imports were priced at a guessed £130. Neighbouring day-ahead prices averaged £204 (Norway) to £285 (Germany) this week against £215 in GB, so most imports belong above much of the gas stack. Each link now uses its neighbour's hourly price.</li>
-   <li>Exports were fixed demand; they are now bids. In 30 hours the model clears less export than actually flowed, which is a sign of how imperfectly day-ahead coupling and later trading line up.</li>
-   <li>Guessed capacities replaced with Elexon availability. Guessed storage costs replaced with balancing offers. Daily gas and carbon prices replace a single approximate series.</li>
-   <li>The 3 December data gap is now scaled to Elexon's transmission demand outturn (ITSDO), not only interpolated.</li>
-   <li>Result: mean absolute error fell from £42 to about £29 and correlation rose from 0.66 to 0.75 in the cost view.</li>
+   <li><b>A second, fairer target.</b> The APX index is a volume-weighted spot index, mostly short-term trades. The Low Carbon Contracts Company publishes the hourly GB day-ahead reference price (IMRP), built from the N2EX and EPEX GB auctions. The two differed by £36 per MWh on average this week; on 3 December the day-ahead auction cleared at £590 while the spot index sat near £355.</li>
+   <li><b>Interconnectors trade on price.</b> This was the largest gain. Against the day-ahead auction the mean absolute error fell from £38 to £18, and correlation rose from 0.85 to 0.95. GB's auction follows the continent closely: a capacity-weighted average of neighbouring prices alone scores £18.</li>
+   <li><b>Scarcity mark-up from de-rated margin.</b> Small: under £1 in sample and nothing out of sample, so it is kept modest. Elexon's loss-of-load probability was effectively zero all week, so it carries no signal; the de-rated margin does.</li>
+   <li><b>Storage.</b> For the spot index, pricing batteries and pumped hydro at a flat £250 beats their balancing offers, which carry a short-notice premium. For the day-ahead auction their offers do as well.</li>
+   <li><b>Tested and dropped.</b> Using the day-ahead wind and demand forecasts in place of outturns made the fit worse (error up £1 to £9), so outturns stay.</li>
+   <li><b>Out-of-sample check.</b> Each parameter set was fitted on six days and scored on the seventh, for every day. Leave-one-day-out error: £19 against the day-ahead auction (v2: £38) and £23 against the spot index (v2: £29). In-sample figures in the table above are a little lower.</li>
+   <li>Carried over from v2: HHV efficiency basis fixed, neighbour prices per link, Elexon availability, daily gas and carbon, and the 3 December data gap scaled to Elexon's transmission demand outturn.</li>
   </ul>
   <h3>Limits that remain</h3>
   <ul>
-   <li>The observed price is the APX Market Index, a volume-weighted short-term spot index, not the hourly day-ahead auction result. The N2EX and EPEX GB auction results are not on a free API.</li>
-   <li>Unit-level efficiencies are not public, so the CCGT ramp is a fleet approximation. Start-up costs, minimum-stable generation and ramp limits are ignored; these are a large part of evening price spikes.</li>
-   <li>Gas for 5 to 7 December uses Trading Economics closing levels, not day-ahead settlements; carbon for 5 to 7 December carries forward the 4 December settlement. Irish (SEM) prices were not available, so Irish links are treated as price-takers.</li>
+   <li>The two calibrations differ: the day-ahead auction wants links fully price-responsive, the spot index only 75%. That fits how the markets work (most cross-border trades are set day-ahead) but it is fitted on one week. Treat the parameters as indicative.</li>
+   <li>Largest remaining miss: the afternoon of 3 December in the day-ahead auction, up to £160 above the model. The auction priced in a scarcity that did not happen on the day; outturn-based inputs cannot see that.</li>
+   <li>Unit-level efficiencies are not public, so the CCGT ramp is a fleet approximation. Start-up costs and ramp limits enter only through the scarcity mark-up.</li>
+   <li>Day-ahead prices for 7 December were not yet published. Gas for 5 to 7 December uses Trading Economics closing levels; carbon for 5 to 7 December carries forward the 4 December settlement. Irish (SEM) prices were not available, so Irish links stay at actual flows.</li>
    <li>Embedded wind for 7 December from 07:00 is a NESO forecast, not an outturn.</li>
   </ul>
-  <p style="font-size:13px;color:var(--mute)">Sources: <a href="https://bmrs.elexon.co.uk/">Elexon Insights API</a> (FUELHH, MID, system prices, ITSDO, FOU2T14D, bid-offer data, BM unit reference); <a href="https://www.neso.energy/data-portal">NESO Data Portal</a> demand data update (embedded wind and solar); <a href="https://www.pvlive.uk/">Sheffield Solar PV_Live</a>; <a href="https://api.energy-charts.info/">Energy-Charts</a> (neighbouring day-ahead prices, CC BY 4.0); ECB reference rates via <a href="https://frankfurter.dev/">Frankfurter</a>; NBP and UKA settlements from <a href="https://www.prestigebusiness.energy/marketreports/energy-market-update04-dec2026">Prestige Business Energy daily reports</a> and <a href="https://www.catalyst-commercial.co.uk/works/uk-energy-market-report-2-december-2026/">Catalyst Commercial</a>; <a href="https://tradingeconomics.com/commodity/uk-natural-gas">Trading Economics</a>; <a href="https://assets.publishing.service.gov.uk/media/696616c68d599f4c09e1ffae/unabated-gas-electricity-generation-costs-2025.pdf">DESNZ Unabated Gas Generation Costs 2025</a>. Code and data: <a href="https://github.com/ozgurbozcaga/uk-electricity-price-formation">github.com/ozgurbozcaga/uk-electricity-price-formation</a>.</p>
+  <p style="font-size:13px;color:var(--mute)">Sources: <a href="https://bmrs.elexon.co.uk/">Elexon Insights API</a> (FUELHH, MID, system prices, ITSDO, FOU2T14D, loss-of-load probability and de-rated margin, wind and demand forecasts, bid-offer data, BM unit reference); <a href="https://dp.lowcarboncontracts.uk/dataset/imrp-actuals">LCCC IMRP actuals</a> (hourly GB day-ahead reference price); <a href="https://www.neso.energy/data-portal">NESO Data Portal</a> demand data update (embedded wind and solar); <a href="https://www.pvlive.uk/">Sheffield Solar PV_Live</a>; <a href="https://api.energy-charts.info/">Energy-Charts</a> (neighbouring day-ahead prices, CC BY 4.0); ECB reference rates via <a href="https://frankfurter.dev/">Frankfurter</a>; NBP and UKA settlements from <a href="https://www.prestigebusiness.energy/marketreports/energy-market-update04-dec2026">Prestige Business Energy daily reports</a> and <a href="https://www.catalyst-commercial.co.uk/works/uk-energy-market-report-2-december-2026/">Catalyst Commercial</a>; <a href="https://tradingeconomics.com/commodity/uk-natural-gas">Trading Economics</a>; <a href="https://assets.publishing.service.gov.uk/media/696616c68d599f4c09e1ffae/unabated-gas-electricity-generation-costs-2025.pdf">DESNZ Unabated Gas Generation Costs 2025</a>. Code and data: <a href="https://github.com/ozgurbozcaga/uk-electricity-price-formation">github.com/ozgurbozcaga/uk-electricity-price-formation</a>.</p>
  </div>
 </section>
 </div>
@@ -187,26 +195,30 @@ const D=/*DATA*/null;
 {
 const N=168,GAP=new Set(D.gap),DAYS=['Tue 1','Wed 2','Thu 3','Fri 4','Sat 5','Sun 6','Mon 7'];
 const FM=Object.fromEntries(FUELS.map(f=>[f.k,f]));
-let A=JSON.parse(JSON.stringify(DEF));let cur=66,timer=null,res=[];
+let TGT='da',MV='v3';const preset=()=>Object.assign(JSON.parse(JSON.stringify(DEF)),PRESETS[MV==='v2'?'v2':TGT]);
+let A=preset();let cur=66,timer=null,res=[];
+const TN={da:'day-ahead auction',mid:'APX spot index'};const obs=()=>TGT==='da'?D.imrp:D.mid;const oth=()=>TGT==='da'?D.mid:D.imrp;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f0=v=>Math.round(v).toLocaleString('en-GB'),f1=v=>(Math.round(v*10)/10).toFixed(1);
 const hl=i=>`${DAYS[Math.floor(i/24)]} Dec, ${String(i%24).padStart(2,'0')}:00`;
 const nm=k=>FM[k]?FM[k].n:k;
+const ALL=o=>{const r=[];for(let i=0;i<N;i++)r.push(hour(D,i,o));return r};
 function runAll(over){const a=Object.assign({},A,over||{});const r=[];for(let i=0;i<N;i++)r.push(hour(D,i,a));return r}
-function stats(r){const p=r.map(x=>x.price),m=D.mid,mean=a=>a.reduce((s,v)=>s+v,0)/a.length,mp=mean(p),mm=mean(m);let c=0,vx=0,vy=0,ae=0;
- for(let i=0;i<N;i++){c+=(p[i]-mp)*(m[i]-mm);vx+=(p[i]-mp)**2;vy+=(m[i]-mm)**2;ae+=Math.abs(p[i]-m[i])}return {mp,mae:ae/N,corr:c/Math.sqrt(vx*vy)}}
+function stats(r,t){t=t||obs();const p=r.map(x=>x.price),ix=[];for(let i=0;i<N;i++)if(t[i]!=null)ix.push(i);const n=ix.length;let mp=0,mm=0;ix.forEach(i=>{mp+=p[i];mm+=t[i]});mp/=n;mm/=n;let c=0,vx=0,vy=0,ae=0;
+ ix.forEach(i=>{c+=(p[i]-mp)*(t[i]-mm);vx+=(p[i]-mp)**2;vy+=(t[i]-mm)**2;ae+=Math.abs(p[i]-t[i])});return {mp,mm,mae:ae/n,corr:c/Math.sqrt(vx*vy)}}
 $('days').innerHTML=DAYS.map((d,j)=>`<button data-d="${j}">${d}</button>`).join('');
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.d*24+(cur%24))});
-$('leg1').innerHTML=`<span><span class="lk" style="border-color:var(--dem)"></span>Demand (steps are export bids)</span><span><span class="lk" style="border-color:var(--obs)"></span><b>Observed price</b> (APX index)</span><span><span class="lk" style="border-color:var(--ssp);border-top-style:dotted"></span>System sell price</span><span><span class="sw" style="background:#fff;border-radius:50%"></span>Modelled clearing point</span>`;
+function leg1(){$('leg1').innerHTML=`<span><span class="lk" style="border-color:var(--dem)"></span>Demand (steps are export bids)</span><span><span class="lk" style="border-color:var(--obs)"></span><b>Observed price</b> (${TN[TGT]})</span><span><span class="lk" style="border-color:var(--ssp);border-top-style:dotted"></span>${TGT==='da'?'APX spot index':'Day-ahead auction'}</span><span><span class="sw" style="background:#fff;border-radius:50%"></span>Modelled clearing point</span>`}
 function leg2(){const ks=['nuclear','wind','embwind','solar','hydro','biomass','imports','ccgt','ps','other','ocgt'].filter(k=>A.system||!['embwind','solar'].includes(k));
- $('leg2').innerHTML=ks.map(k=>`<span><span class="sw" style="background:${FM[k].c}"></span>${FM[k].s}</span>`).join('')+`<span><span class="lk" style="border-color:var(--obs)"></span><b>Observed</b></span><span><span class="lk" style="border-color:#fff;border-top-style:dashed"></span>Modelled</span><span><span class="lk" style="border-color:var(--ssp);border-top-style:dotted"></span>SSP</span>`}
+ $('leg2').innerHTML=ks.map(k=>`<span><span class="sw" style="background:${FM[k].c}"></span>${FM[k].s}</span>`).join('')+`<span><span class="lk" style="border-color:var(--obs)"></span><b>Observed</b></span><span><span class="lk" style="border-color:#fff;border-top-style:dashed"></span>Modelled</span><span><span class="lk" style="border-color:var(--ssp);border-top-style:dotted"></span>${TGT==='da'?'APX spot index':'Day-ahead auction'}</span>`}
 function kpis(){
- const r=res[cur],m=D.mid[cur],gap=m-r.price,h=r.h,wind=(h.wind+(A.system?D.emb_wind[cur]/1000:0))/(r.Qd+r.expCleared)*100;
- const t=[['Observed price',`£${f0(m)}`,'per MWh, APX index'],['Modelled price',`£${f0(r.price)}`,`set by ${nm(r.marg)}`],
- ['Observed minus model',`${gap>=0?'+':'−'}£${f0(Math.abs(gap))}`,Math.abs(gap)<25?'model explains this hour':gap>0?'market above modelled cost':'market below modelled cost'],
+ const r=res[cur],m=obs()[cur],has=m!=null,gap=has?m-r.price:0,h=r.h,wind=(h.wind+(A.system?D.emb_wind[cur]/1000:0))/(h.wind+h.nuclear+h.hydro+h.biomass+h.ccgt+h.ocgt+h.oil+h.coal+h.ps_gen+h.other+r.contImp+r.lk.filter(x=>!x.z&&x.q>0).reduce((s,x)=>s+x.q,0)+(A.system?(D.emb_wind[cur]+D.emb_solar[cur])/1000:0))*100;
+ const sc=r.B.find(b=>b.scar);
+ const t=[['Observed price',has?`£${f0(m)}`:'n/a',has?`per MWh, ${TN[TGT]}`:'not yet published for this day'],['Modelled price',`£${f0(r.price)}`,`set by ${nm(r.marg)}`],
+ ['Observed minus model',has?`${gap>=0?'+':'−'}£${f0(Math.abs(gap))}`:'n/a',!has?'':Math.abs(gap)<25?'model explains this hour':gap>0?'market above model':'market below model'],
  ['Demand',`${f1(r.Qd)} GW`,`plus ${f1(r.expC)} GW export bids, ${f1(r.expCleared)} GW clear`],
- ['Wind share',`${f0(wind)}%`,A.system?'incl. embedded':'transmission-metered'],['System sell price',`£${f0(D.ssp[cur])}`,'balancing, per MWh']];
+ ['Wind share',`${f0(wind)}%`,A.system?'of supply, incl. embedded':'of transmission supply'],['De-rated margin',`${f1(D.dm[cur]/1000)} GW`,sc?`scarcity mark-up £${f0(sc.scar)}`:'Elexon, 12 h ahead']];
  $('kpis').innerHTML=t.map(([l,n,s])=>`<div class="kpi"><div class="l">${l}</div><div class="num">${n}</div><div class="s">${esc(s)}</div></div>`).join('');
 }
 const cs=$('cs');
@@ -214,7 +226,7 @@ function drawCurve(){
  const W=cs.clientWidth,H=cs.clientHeight;if(!W||!H)return;
  const r=res[cur],small=W<520,ml=small?40:52,mr=14,mt=16,mb=36;
  const last=r.B.at(-1).x1,dx=r.Dm.at(-1).x1;
- const xmax=Math.ceil((Math.max(last,dx)+1)/5)*5,ymax=A.view==='bm'?900:600;
+ const xmax=Math.ceil((Math.max(last,dx)+1)/5)*5,ymax=A.view==='bm'?900:Math.max(600,Math.ceil(Math.max(r.price,obs()[cur]||0)/100)*100+100);
  const X=v=>ml+v/xmax*(W-ml-mr),Y=v=>H-mb-Math.max(-30,Math.min(v,ymax))/ymax*(H-mt-mb);
  let s='';
  for(let p=0;p<=ymax;p+=100){s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(p)}" y2="${Y(p)}" stroke="#253142"/><text x="${ml-6}" y="${Y(p)+4}" text-anchor="end">£${p}</text>`}
@@ -232,14 +244,14 @@ function drawCurve(){
  /* demand step line */
  let d=`M${X(r.Qd)},${mt}`;let px=r.Qd;r.Dm.slice(1).forEach(e=>{d+=` L${X(px)},${Y(e.p)} L${X(e.x1)},${Y(e.p)}`;px=e.x1});d+=` L${X(px)},${base}`;
  s+=`<path d="${d}" fill="none" stroke="var(--dem)" stroke-width="2.2"/>`;
- const ssp=D.ssp[cur],mid=D.mid[cur];
- s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(ssp)}" y2="${Y(ssp)}" stroke="var(--ssp)" stroke-width="1.5" stroke-dasharray="2 4"/>`;
- s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(mid)}" y2="${Y(mid)}" stroke="var(--obs)" stroke-width="2.5"/>`;
+ const ssp=oth()[cur],mo=obs()[cur],mid=mo==null?r.price:mo;
+ if(ssp!=null)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(ssp)}" y2="${Y(ssp)}" stroke="var(--ssp)" stroke-width="1.5" stroke-dasharray="2 4"/>`;
+ if(mo!=null)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(mid)}" y2="${Y(mid)}" stroke="var(--obs)" stroke-width="2.5"/>`;
  s+=`<line x1="${ml}" x2="${X(Q)}" y1="${Y(r.price)}" y2="${Y(r.price)}" stroke="#fff" stroke-width="1.1" stroke-dasharray="5 4"/>`;
  s+=`<circle cx="${X(Q)}" cy="${Y(r.price)}" r="6" fill="#fff" stroke="#0d131c" stroke-width="2"/>`;
  s+=`<text class="hl" x="${X(r.Qd)-8}" y="${mt+12}" text-anchor="end">Domestic demand ${f1(r.Qd)} GW</text>`;
  const midY=Y(mid),modY=Y(r.price),apart=Math.abs(midY-modY)>18;
- s+=`<text class="hl" x="${ml+8}" y="${midY-7}" style="fill:var(--obs)">Observed £${f0(mid)}</text>`;
+ if(mo!=null)s+=`<text class="hl" x="${ml+8}" y="${midY-7}" style="fill:var(--obs)">Observed £${f0(mid)}</text>`;
  s+=`<text class="hl" x="${ml+8}" y="${apart?(modY>midY?modY+17:modY-7):midY+17}">Model £${f0(r.price)}</text>`;
  cs.innerHTML=s;
 }
@@ -251,23 +263,27 @@ function bars(){
  const mx=Math.max(...list.map(x=>x[1]),1);
  const row=(lab,v,c,cls)=>`<div class="bar"${cls?` style="color:var(--mute)"`:''}><span><span class="sw" style="background:${c}"></span>${lab}</span><span class="t"><i style="width:${v/mx*100}%;background:${c}"></i></span><span class="v">${f1(v)}</span></div>`;
  $('bars').innerHTML=list.map(([k,v])=>row(FM[k].n,v,FM[k].c)).join('')+row('Exports',exp,'#5d6b7e',1)+row('Pumping',h.ps_pump,'#5d6b7e',1);
- const gap=D.mid[cur]-r.price;let t;
- if(Math.abs(gap)<25)t=`The modelled ${nm(r.marg).toLowerCase()} cost explains this hour within £${f0(Math.abs(gap))}.`;
+ const mo=obs()[cur],gap=mo==null?0:mo-r.price;let t;
+ if(mo==null)t=`The ${TN[TGT]} price for this day is not yet published. Switch to the APX spot index to compare.`;
+ else if(Math.abs(gap)<25)t=r.marg==='exports'?`Exports to the continent set this hour: GB clears at the neighbour's price less the trading spread, within £${f0(Math.abs(gap))} of the observed price.`:`The modelled ${nm(r.marg).toLowerCase()} price explains this hour within £${f0(Math.abs(gap))}.`;
+ else if(r.setLink){const z=LINKNAME[r.setLink]||r.setLink;t=`${r.marg==='exports'?'An export bid on '+z+' sets the modelled price, tying GB to the neighbour price less':'An import offer on '+z+' sets the modelled price, tying GB to the neighbour price plus'} the £${f0(A.coupleFee)} spread. The observed price sits £${f0(Math.abs(gap))} ${gap>0?'above':'below'} it: the links did not trade the full spread this hour.`}
  else if(gap>0)t=`Observed price is £${f0(gap)} above the model. ${h.other+h.ps_gen+h.ocgt>2?`Batteries, pumped hydro and OCGT were running ${f1(h.other+h.ps_gen+h.ocgt)} GW: the system was tight and short-run scarcity, start-up costs and storage opportunity pricing set the level.`:'Ramping constraints, start-up costs or trading after the day-ahead stage are the likely cause.'}`;
  else t=`Observed price is £${f0(-gap)} below the model: plant ran below its full fuel-plus-carbon cost, for example units already committed and avoiding a shutdown, or cheaper intraday imports.`;
  $('gapnote').innerHTML=(GAP.has(cur)?'<span class="flag">Hour rebuilt across a gap in Elexon fuel data. </span>':'')+(cur>=D.emb_fc_from&&A.system?'<span class="flag">Embedded wind is a NESO forecast for this hour. </span>':'')+esc(t);
 }
 function links(){
- const r=res[cur],m=D.mid[cur];
- $('ltab').tBodies[0].innerHTML=r.lk.slice().sort((a,b)=>b.q-a.q).map(x=>{const sp=x.p==null?null:x.p-m;
-  return `<tr><td>${esc(LINKNAME[x.l]||x.l)}</td><td class="n">${f0(x.q*1000)}</td><td class="n">${x.p==null?'n/a':'£'+f0(x.p)}</td><td class="n ${sp==null?'':sp>0?'pos':'negc'}">${sp==null?'':(sp>0?'+':'−')+'£'+f0(Math.abs(sp))}</td></tr>`}).join('');
+ const r=res[cur],m=obs()[cur]==null?r.price:obs()[cur];
+ $('lnote').textContent=A.couple?`In the calibrated model each continental link can import at the neighbour's price plus £${f0(A.coupleFee)}, or export at it less £${f0(A.coupleFee)}, up to ${f0(A.coupleK*100)}% of its capacity. Irish links stay at actual flows.`:'Imports enter the supply curve at the neighbour price at their actual flow; exports enter the demand curve as bids at it.';
+ $('ltab').tBodies[0].innerHTML=r.lk.slice().sort((a,b)=>b.q-a.q).map(x=>{const sp=x.p==null?null:x.p-m,mf=r.mflow[x.l];
+  return `<tr><td>${esc(LINKNAME[x.l]||x.l)}</td><td class="n">${f0(x.q*1000)}</td><td class="n">${x.z?(mf==null?'0':f0(mf*1000)):'as actual'}</td><td class="n">${x.p==null?'n/a':'£'+f0(x.p)}</td><td class="n ${sp==null?'':sp>0?'pos':'negc'}">${sp==null?'':(sp>0?'+':'−')+'£'+f0(Math.abs(sp))}</td></tr>`}).join('');
 }
 function fits(){
- const rows=[['Fuel + carbon cost, storage at BM offers',{view:'cost',storeFrom:'bm'}],['Fuel + carbon cost, storage at fixed values',{view:'cost',storeFrom:'fixed'}],['Balancing offers',{view:'bm'}]];
- $('ftab').tBodies[0].innerHTML=rows.map(([l,o])=>{const s=stats(runAll(o));const on=o.view===A.view&&(o.view==='bm'||o.storeFrom===A.storeFrom);return `<tr${on?' style="background:#1e2a3a"':''}><td>${l}</td><td class="n">£${f0(s.mp)}</td><td class="n">£${f0(s.mae)}</td><td class="n">${s.corr.toFixed(2)}</td></tr>`}).join('')+
- `<tr><td>Observed APX index</td><td class="n">£${f0(D.mid.reduce((a,b)=>a+b,0)/N)}</td><td class="n"></td><td class="n"></td></tr>`;
+ const base=JSON.parse(JSON.stringify(DEF)),mk=k=>Object.assign({},base,PRESETS[k]);
+ const rows=[['Original (v2): actual flows, storage at BM offers',mk('v2')],['v2 priced at balancing offers',Object.assign(mk('v2'),{view:'bm'})],['v3 calibrated for the day-ahead auction',mk('da')],['v3 calibrated for the spot index',mk('mid')],['Your current settings',null]];
+ const cell=s=>`<td class="n">£${f0(s.mae)}</td><td class="n">${s.corr.toFixed(2)}</td>`;
+ $('ftab').tBodies[0].innerHTML=rows.map(([l,o])=>{const rr=o?ALL(o):res;const a=stats(rr,D.imrp),b=stats(rr,D.mid);return `<tr${o?'':' style="background:#1e2a3a"'}><td>${l}</td>${cell(a)}${cell(b)}</tr>`}).join('');
  const cnt={};res.forEach(r=>cnt[r.marg]=(cnt[r.marg]||0)+1);
- $('mgnote').textContent='Price-setting technology in the current version, hours out of 168:';
+ $('mgnote').textContent='What sets the price in your current settings, hours out of 168:';
  $('mgbars').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span><span class="sw" style="background:${FM[k]?FM[k].c:'#888'}"></span>${esc(nm(k))}</span><span class="t"><i style="width:${v/N*100}%;background:${FM[k]?FM[k].c:'#888'}"></i></span><span class="v">${v}</span></div>`).join('');
 }
 const ws=$('ws');let wsGeo=null;
@@ -284,10 +300,11 @@ function drawWeek(){
  const p0=mt+h1+gp,pmax=A.view==='bm'?800:500,Yp=v=>p0+h2-Math.min(v,pmax)/pmax*h2;
  for(let p=0;p<=pmax;p+=small?pmax/2:100)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Yp(p)}" y2="${Yp(p)}" stroke="#253142"/><text x="${ml-6}" y="${Yp(p)+4}" text-anchor="end">£${p}</text>`;
  const line=(arr,st,w,da)=>`<path d="M${arr.map((v,i)=>`${X(i).toFixed(1)},${Yp(v).toFixed(1)}`).join('L')}" fill="none" stroke="${st}" stroke-width="${w}"${da?` stroke-dasharray="${da}"`:''}/>`;
- s+=line(D.ssp,'var(--ssp)',1.1,'2 3')+line(res.map(r=>r.price),'#fff',1.6,'5 3')+line(D.mid,'var(--obs)',2.2);
+ const segs=(arr,st,w,da)=>{let d='',pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=`${pen?'L':'M'}${X(i).toFixed(1)},${Yp(v).toFixed(1)}`;pen=true});return `<path d="${d}" fill="none" stroke="${st}" stroke-width="${w}"${da?` stroke-dasharray="${da}"`:''}/>`};
+ s+=segs(oth(),'var(--ssp)',1.1,'2 3')+line(res.map(r=>r.price),'#fff',1.6,'5 3')+segs(obs(),'var(--obs)',2.2);
  for(let d=0;d<7;d++){const x=X(d*24);s+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-mb}" stroke="#33415a"/><text x="${X(d*24+12)}" y="${H-6}" text-anchor="middle">${small?DAYS[d].split(' ')[1]:DAYS[d]}</text>`}
  D.gap.forEach(i=>s+=`<rect x="${X(i)-2}" y="${mt}" width="4" height="${h1}" fill="#e9cf5a" fill-opacity=".35"/>`);
- const cx=X(cur);s+=`<line x1="${cx}" x2="${cx}" y1="${mt}" y2="${H-mb}" stroke="#fff" stroke-width="1.5"/><circle cx="${cx}" cy="${Yp(D.mid[cur])}" r="4.5" fill="var(--obs)" stroke="#0d131c" stroke-width="2"/>`;
+ const cx=X(cur);s+=`<line x1="${cx}" x2="${cx}" y1="${mt}" y2="${H-mb}" stroke="#fff" stroke-width="1.5"/><circle cx="${cx}" cy="${Yp(obs()[cur]==null?res[cur].price:obs()[cur])}" r="4.5" fill="var(--obs)" stroke="#0d131c" stroke-width="2"/>`;
  ws.innerHTML=s;wsGeo={ml,mr,W};
 }
 const roW=new ResizeObserver(drawWeek);roW.observe(ws);
@@ -296,8 +313,9 @@ ws.addEventListener('pointerdown',e=>{drag=true;pick(e)});ws.addEventListener('p
 function headline(){
  const cnt={};res.forEach(r=>cnt[r.marg]=(cnt[r.marg]||0)+1);
  const gasH=(cnt.ccgt||0)+(cnt.ocgt||0);
- let mg=-1e9,mi=0;D.mid.forEach((m,i)=>{const g=m-ccgtCost(D,A,Math.floor(i/24),(A.hhvBest+A.hhvWorst)/2);if(g>mg){mg=g;mi=i}});
- $('title').textContent=A.view==='cost'?`Gas set the GB price in ${gasH} of 168 hours last week; on tight evenings the market cleared up to £${f0(mg)} above a typical gas plant's cost`:`Priced at their balancing offers, flexible plant would have set prices £${f0(stats(res).mp-D.mid.reduce((a,b)=>a+b,0)/N)} a MWh above the observed market on average`;
+ let mg=-1e9,mi=0;obs().forEach((m,i)=>{if(m==null)return;const g=m-ccgtCost(D,A,Math.floor(i/24),(A.hhvBest+A.hhvWorst)/2);if(g>mg){mg=g;mi=i}});
+ const st=stats(res),cont=(cnt.imports||0)+(cnt.exports||0);
+ $('title').textContent=A.view!=='cost'?`Priced at their balancing offers, flexible plant would have set prices £${f0(st.mp-st.mm)} a MWh above the ${TN[TGT]} on average`:A.couple?`Gas set the GB price in ${gasH} hours last week and continental prices in ${cont}; the model tracks the ${TN[TGT]} within £${f0(st.mae)} on average`:`Gas set the GB price in ${gasH} of 168 hours last week; on tight evenings the market cleared up to £${f0(mg)} above a typical gas plant's cost`;
  $('cnote').textContent=A.view==='cost'?'Blocks are each fuel’s capacity this hour at its marginal cost, cheapest first. Faded blocks lie beyond the clearing point.':'Dispatchable blocks are priced at the offers units submitted to the Balancing Mechanism this hour; these include a premium for short-notice delivery.';
 }
 function buildA(){
@@ -305,15 +323,22 @@ function buildA(){
  const AS=[['hhvBest','Best CCGT efficiency, HHV','%','DESNZ 2025: H-class 60.2% LHV ≈ 54.3% HHV','t-src'],['hhvWorst','Worst CCGT efficiency, HHV','%','Older F-class at part load','t-est'],['vom','CCGT variable O&M','£/MWh','DESNZ 2025: £4.44 (2024 prices), uplifted','t-src'],
  ['ocgtHhv','OCGT efficiency, HHV','%','DESNZ 2025: 38.9% LHV ≈ 35.1% HHV','t-src'],['cps','Carbon Price Support','£/t','Statutory rate','t-src'],['ccgtAvailAdj','CCGT availability shift','GW','Applied to Elexon availability','t-est'],
  ['nuclear','Nuclear','£/MWh','Fuel and variable cost; runs flat out','t-est'],['hydro','Hydro','£/MWh','Run-of-river; reservoir hydro has an opportunity cost','t-est'],['biomass','Biomass','£/MWh','Net of RO/CfD support; runs baseload','t-est'],['oil','Oil','£/MWh','Tiny volumes','t-est'],
- ['ps','Pumped storage (fixed option)','£/MWh','Used only with the fixed option','t-est'],['other','Batteries (fixed option)','£/MWh','Used only with the fixed option','t-est']];
- $('atab').tBodies[0].innerHTML=AS.map(([k,l,u,n,t])=>`<tr><td>${l}<span class="tag ${t}">${t==='t-src'?'sourced':'estimate'}</span></td><td class="n"><input id="a_${k}" type="number" step="any" value="${A[k]}" aria-label="${l}"> ${u}</td><td>${esc(n)}</td></tr>`).join('');
+ ['ps','Pumped storage (fixed option)','£/MWh','Used only with the fixed option'+(MV==='v3'&&TGT==='mid'?'; fitted to the spot index':''),MV==='v3'&&TGT==='mid'?'t-fit':'t-est'],['other','Batteries (fixed option)','£/MWh','Used only with the fixed option'+(MV==='v3'&&TGT==='mid'?'; fitted to the spot index':''),MV==='v3'&&TGT==='mid'?'t-fit':'t-est'],
+ ['coupleK','Link capacity that trades on price','share','1 = every continental link can swing to full import or export. Used when interconnectors trade.','t-fit'],['coupleFee','Interconnector trading spread','£/MWh','Losses, capacity cost and risk between GB and neighbour prices','t-fit'],
+ ['scarA','Scarcity mark-up at zero margin','£/MWh','Added to gas, storage and oil offers, shrinking as Elexon de-rated margin grows','t-fit'],['scarB','Scarcity decay','MW','Mark-up falls by 63% for each this much de-rated margin','t-fit']];
+ $('atab').tBodies[0].innerHTML=AS.map(([k,l,u,n,t])=>`<tr><td>${l}<span class="tag ${t}">${t==='t-src'?'sourced':t==='t-fit'?'fitted':'estimate'}</span></td><td class="n"><input id="a_${k}" type="number" step="any" value="${A[k]}" aria-label="${l}"> ${u}</td><td>${esc(n)}</td></tr>`).join('');
  $('a_gasAdj').value=A.gasAdj;$('a_ukaAdj').value=A.ukaAdj;
 }
 function onA(e){const t=e.target;if(t.tagName!=='INPUT'||t.value==='')return;const v=parseFloat(t.value);if(!isFinite(v))return;A[t.id.slice(2)]=v;refresh()}
 document.querySelectorAll('#atab,.inl').forEach(el=>el.addEventListener('input',onA));
 const segs=(id,attr,key,conv)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A[key]=conv(b.dataset[attr]);[...$(id).children].forEach(c=>c.setAttribute('aria-pressed',c===b));refresh()});
-segs('vseg','v','view',v=>v);segs('sseg','s','system',v=>v==='1');segs('stseg','st','storeFrom',v=>v);
-$('reset').addEventListener('click',()=>{A=JSON.parse(JSON.stringify(DEF));buildA();['vseg','sseg','stseg'].forEach(id=>[...$(id).children].forEach((c,j)=>c.setAttribute('aria-pressed',j===0)));refresh()});
+segs('vseg','v','view',v=>v);segs('sseg','s','system',v=>v==='1');segs('stseg','st','storeFrom',v=>v);segs('cseg','c','couple',v=>v==='1');
+const press=(id,f)=>[...$(id).children].forEach(c=>c.setAttribute('aria-pressed',f(c)));
+function syncSegs(){press('vseg',c=>c.dataset.v===A.view);press('sseg',c=>(c.dataset.s==='1')===!!A.system);press('stseg',c=>c.dataset.st===A.storeFrom);press('cseg',c=>(c.dataset.c==='1')===!!A.couple);press('tseg',c=>c.dataset.t===TGT);press('mseg',c=>c.dataset.m===MV)}
+function applyPreset(){const keep={view:A.view,system:A.system,gasAdj:A.gasAdj,ukaAdj:A.ukaAdj};A=Object.assign(preset(),keep);buildA();syncSegs();leg1();refresh()}
+$('tseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TGT=b.dataset.t;applyPreset()});
+$('mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MV=b.dataset.m;applyPreset()});
+$('reset').addEventListener('click',()=>{A=preset();buildA();syncSegs();refresh()});
 function render(){
  $('hr').value=cur;$('hlbl').textContent=hl(cur);
  [...$('days').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===Math.floor(cur/24)));
@@ -326,7 +351,7 @@ $('hr').addEventListener('input',e=>go(+e.target.value));
 $('prev').addEventListener('click',()=>go(cur-1));$('next').addEventListener('click',()=>go(cur+1));
 $('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}else{$('play').textContent='Pause';timer=setInterval(()=>go((cur+1)%N),450)}});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')go(cur-1);if(e.key==='ArrowRight')go(cur+1)});
-buildA();refresh();
+buildA();syncSegs();leg1();refresh();
 }
 </script>
 </body>
