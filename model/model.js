@@ -1,18 +1,18 @@
 /* Merit-order model v2. All quantities GW, prices GBP/MWh. */
 const FUELS=[
- {k:'wind',n:'Wind (transmission)',s:'Wind',c:'#4fb3e8'},
- {k:'embwind',n:'Embedded wind',s:'Emb. wind',c:'#9ad3f2'},
- {k:'solar',n:'Solar (embedded)',s:'Solar',c:'#f4e27a'},
- {k:'hydro',n:'Hydro',s:'Hydro',c:'#2f6fd0'},
- {k:'nuclear',n:'Nuclear',s:'Nuclear',c:'#a07be0'},
- {k:'irl',n:'Irish links',s:'Irish links',c:'#c3ccd8'},
- {k:'biomass',n:'Biomass',s:'Biomass',c:'#78b856'},
- {k:'imports',n:'Continental imports',s:'Imports',c:'#9aa7b8'},
- {k:'ccgt',n:'Gas CCGT',s:'CCGT',c:'#f08a3c'},
- {k:'ps',n:'Pumped storage',s:'Pumped',c:'#3cc6b4'},
- {k:'other',n:'Batteries & other',s:'Batteries',c:'#e2b93b'},
- {k:'ocgt',n:'Gas OCGT',s:'OCGT',c:'#e0524a'},
- {k:'oil',n:'Oil',s:'Oil',c:'#9c6b4a'},
+ {k:'wind',n:'Wind (transmission)',s:'Wind',c:'#58e2c2'},
+ {k:'embwind',n:'Embedded wind',s:'Emb. wind',c:'#a5f1df'},
+ {k:'solar',n:'Solar (embedded)',s:'Solar',c:'#f7e53b'},
+ {k:'hydro',n:'Hydro',s:'Hydro',c:'#4b53ff'},
+ {k:'nuclear',n:'Nuclear',s:'Nuclear',c:'#b94fd6'},
+ {k:'irl',n:'Irish links',s:'Irish links',c:'#8c8ba6'},
+ {k:'biomass',n:'Biomass',s:'Biomass',c:'#93c360'},
+ {k:'imports',n:'Continental imports',s:'Imports',c:'#7d9cf0'},
+ {k:'ccgt',n:'Gas CCGT',s:'CCGT',c:'#ff9a52'},
+ {k:'ps',n:'Pumped storage',s:'Pumped',c:'#36b9f0'},
+ {k:'other',n:'Batteries & other',s:'Batteries',c:'#f1b4ff'},
+ {k:'ocgt',n:'Gas OCGT',s:'OCGT',c:'#d9407f'},
+ {k:'oil',n:'Oil',s:'Oil',c:'#a77b5b'},
  {k:'exports',n:'Export bids',s:'Export bid',c:'#d9e1ec'}];
 const LINKZONE={INTFR:'FR',INTIFA2:'FR',INTELEC:'FR',INTNED:'NL',INTNEM:'BE',INTNSL:'NO2',INTVKL:'DK1',INTIRL:null,INTEW:null,INTGRNL:null};
 const LINKNAME={INTFR:'IFA (France)',INTIFA2:'IFA2 (France)',INTELEC:'ElecLink (France)',INTNED:'BritNed (NL)',INTNEM:'Nemo (Belgium)',INTNSL:'North Sea Link (Norway)',INTVKL:'Viking (Denmark)',INTIRL:'Moyle (N. Ireland)',INTEW:'East-West (Ireland)',INTGRNL:'Greenlink (Ireland)'};

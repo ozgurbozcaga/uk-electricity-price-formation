@@ -2,7 +2,7 @@
 
 An hour-by-hour view of how the Great Britain wholesale electricity price formed over one week (1 to 7 December 2026). For each of the 168 hours the dashboard draws a merit-order supply curve, stacked by fuel, against a demand curve. The modelled clearing price is compared with the observed market price.
 
-Open `docs/index.html` in a browser. It is a single self-contained file with the data inlined.
+Open `docs/index.html` in a browser. It is a single self-contained file with the data inlined. The layout follows the design language of the FusionCharts smart energy monitoring dashboard: indigo sidebar, navy-to-teal gradient, translucent cards and pill toggles.
 
 ## Headline result (v3)
 
