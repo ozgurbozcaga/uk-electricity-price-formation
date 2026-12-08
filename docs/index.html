@@ -45,7 +45,13 @@ body{margin:0;color:var(--ink);font:400 14px/1.5 "Nunito Sans","Segoe UI",system
 .btn{background:var(--pillbg)}
 .scrub{display:flex;align-items:center;gap:8px;flex:1;min-width:260px;background:var(--pillbg);border-radius:50px;padding:5px 14px 5px 5px}
 .scrub input[type=range]{flex:1;accent-color:var(--mint);height:34px}
-.scrub .btn{background:transparent}
+.ic{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer;padding:0;flex:none}
+.ic svg{width:18px;height:18px;fill:currentColor}
+.ic:hover{background:rgba(24,33,66,.55)}
+.ic.play{width:42px;height:42px;background:var(--mint);color:#191c51;box-shadow:0 2px 10px rgba(88,226,194,.35)}
+.ic.play svg{width:20px;height:20px}
+.ic.play:hover{background:#7debd2}
+.ic.play[aria-pressed=true] svg{width:18px;height:18px}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
 .seglbl{font-size:12px;color:var(--mute)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -125,9 +131,9 @@ a{color:var(--mint)}
 <div class="toolbar">
  <div class="tgrp"><span class="seglbl">Day</span><div class="days" id="days"></div></div>
  <div class="tgrp" style="flex:1"><span class="seglbl">Hour</span><div class="scrub">
-   <button class="btn" id="prev" aria-label="Previous hour">&#8592;</button>
-   <button class="btn" id="play">Play</button>
-   <button class="btn" id="next" aria-label="Next hour">&#8594;</button>
+   <button class="ic" id="prev" aria-label="Previous hour" title="Previous hour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a.9.9 0 0 1-1.4.75L9.3 12.75a.9.9 0 0 1 0-1.5l8.3-5.8A.9.9 0 0 1 19 6.2z"/></svg></button>
+   <button class="ic play" id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
+   <button class="ic" id="next" aria-label="Next hour" title="Next hour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 6.2v11.6a.9.9 0 0 0 1.4.75l8.3-5.8a.9.9 0 0 0 0-1.5L6.4 5.45A.9.9 0 0 0 5 6.2z"/></svg></button>
    <input type="range" id="hr" min="0" max="167" value="66" aria-label="Hour of the week">
  </div></div>
 </div>
@@ -466,7 +472,8 @@ function go(i){cur=Math.max(0,Math.min(N-1,i));render()}
 function refresh(){res=runAll();headline();leg2();fits();render()}
 $('hr').addEventListener('input',e=>go(+e.target.value));
 $('prev').addEventListener('click',()=>go(cur-1));$('next').addEventListener('click',()=>go(cur+1));
-$('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}else{$('play').textContent='Pause';timer=setInterval(()=>go((cur+1)%N),450)}});
+const IPLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',IPAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>';const setPlay=on=>{const b=$('play');b.innerHTML=on?IPAUSE:IPLAY;b.setAttribute('aria-label',on?'Pause':'Play');b.title=on?'Pause':'Play';b.setAttribute('aria-pressed',on)};
+$('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;setPlay(false)}else{timer=setInterval(()=>go((cur+1)%N),450);setPlay(true)}});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')go(cur-1);if(e.key==='ArrowRight')go(cur+1)});
 buildA();syncSegs();leg1();refresh();
 const navA=[...document.querySelectorAll('.nav a')];const secs=navA.map(a=>document.getElementById(a.getAttribute('href').slice(1)));
